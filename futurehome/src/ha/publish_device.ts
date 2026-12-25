@@ -293,9 +293,9 @@ export function haPublishDevice(parameters: {
         break;
     }
 
-    let adapterServiceAddr = `pt:j1/mt:evt/rt:ad/rn:${rawAdapterName}/ad:1`;
+    let adapterServiceAddr = `pt:j1/mt:cmd/rt:ad/rn:${rawAdapterName}/ad:1`;
     if (rawAdapterName === 'zwave-ad') {
-      adapterServiceAddr = 'pt:j1/mt:evt/rt:ad/rn:zw/ad:1';
+      adapterServiceAddr = 'pt:j1/mt:cmd/rt:ad/rn:zw/ad:1';
     }
 
     components[`${topicPrefix}_delete_button`] = {
