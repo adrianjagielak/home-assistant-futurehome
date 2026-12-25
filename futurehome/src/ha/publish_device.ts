@@ -305,6 +305,8 @@ export function haPublishDevice(parameters: {
       name: `${adapterName}: Unpair Device`,
       icon: 'mdi:delete-forever',
       command_topic: deleteCommandTopic,
+      // One press removes the device from the hub, so it has to be enabled first
+      enabled_by_default: false,
     } as any;
     handlers[deleteCommandTopic] = async (_payload: string) => {
       if (parameters.demoMode) {
