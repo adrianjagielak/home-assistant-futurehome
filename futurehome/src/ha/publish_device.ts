@@ -293,9 +293,9 @@ export function haPublishDevice(parameters: {
         break;
     }
 
-    let adapterServiceAddr = `pt:j1/mt:evt/rt:ad/rn:${rawAdapterName}/ad:1`;
+    let adapterServiceAddr = `pt:j1/mt:cmd/rt:ad/rn:${rawAdapterName}/ad:1`;
     if (rawAdapterName === 'zwave-ad') {
-      adapterServiceAddr = 'pt:j1/mt:evt/rt:ad/rn:zw/ad:1';
+      adapterServiceAddr = 'pt:j1/mt:cmd/rt:ad/rn:zw/ad:1';
     }
 
     components[`${topicPrefix}_delete_button`] = {
@@ -305,6 +305,8 @@ export function haPublishDevice(parameters: {
       name: `${adapterName}: Unpair Device`,
       icon: 'mdi:delete-forever',
       command_topic: deleteCommandTopic,
+      // One press removes the device from the hub, so it has to be enabled first
+      enabled_by_default: false,
     } as any;
     handlers[deleteCommandTopic] = async (_payload: string) => {
       if (parameters.demoMode) {
