@@ -35,8 +35,10 @@ export function thermostat__components(
   const tempHighCommandTopic = `${topicPrefix}${svc.addr}/temperature_high/command`;
   const tempLowCommandTopic = `${topicPrefix}${svc.addr}/temperature_low/command`;
 
-  // Map FIMP modes to Home Assistant modes
-  const mapFimpToHaMode = (fimpMode: string): string => {
+  // Map FIMP modes to Home Assistant modes. Returns undefined for modes Home
+  // Assistant doesn't know: it rejects the whole climate entity if `modes`
+  // contains one.
+  const mapFimpToHaMode = (fimpMode: string): string | undefined => {
     const modeMap: Record<string, string> = {
       off: 'off',
       heat: 'heat',
@@ -50,8 +52,12 @@ export function thermostat__components(
       aux_heat: 'heat',
       energy_heat: 'heat',
       energy_cool: 'cool',
+      // Heating with the setpoint of a hub mode, e.g. on Tuya thermostats
+      home: 'heat',
+      away: 'heat',
+      sleep: 'heat',
     };
-    return modeMap[fimpMode] || fimpMode;
+    return modeMap[fimpMode];
   };
 
   // Map Home Assistant modes back to FIMP modes
@@ -89,16 +95,22 @@ export function thermostat__components(
       if (supModes.includes('auto_changeover')) return 'auto_changeover';
     }
 
-    return haMode; // Fallback to original
+    // Otherwise use any supported mode that is shown as this HA mode
+    return (
+      supModes.find((mode: string) => mapFimpToHaMode(mode) === haMode) ??
+      haMode
+    );
   };
 
   // Get supported HA modes
-  const haModes = supModes
-    .map(mapFimpToHaMode)
-    .filter(
-      (mode: string, index: number, arr: string[]) =>
-        arr.indexOf(mode) === index,
-    );
+  const haModeByFimpMode: Record<string, string> = {};
+  for (const fimpMode of supModes) {
+    const haMode = mapFimpToHaMode(fimpMode);
+    if (haMode) {
+      haModeByFimpMode[fimpMode] = haMode;
+    }
+  }
+  const haModes = [...new Set(Object.values(haModeByFimpMode))];
 
   // Determine temperature ranges
   let minTemp: number | undefined;
@@ -125,7 +137,8 @@ export function thermostat__components(
     mode_command_topic: modeCommandTopic,
     // mode_state_topic seems to be required for mode state to be reported correctly in HA
     mode_state_topic: stateTopic,
-    mode_state_template: `{{ value_json['${svc.addr}'].mode | default('off') }}`,
+    // 'None' is shown as unknown in HA
+    mode_state_template: `{{ ${JSON.stringify(haModeByFimpMode)}.get(value_json['${svc.addr}'].mode | default('off'), 'None') }}`,
     optimistic: false,
     temp_step: supStep,
     temperature_unit: 'C',
