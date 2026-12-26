@@ -26,9 +26,10 @@ import { CommandHandlers } from './publish_device';
 
 /**
  * Default Futurehome house modes, used when the hub does not report its mode
- * list (e.g. the `mode` component request fails or comes back empty).
+ * list (e.g. the `mode` component request fails or comes back empty). Also the
+ * order in which modes are shown; the hub reports them alphabetically.
  */
-export const FALLBACK_MODE_IDS = ['home', 'away', 'sleep', 'vacation'];
+export const FALLBACK_MODE_IDS = ['home', 'sleep', 'away', 'vacation'];
 
 function hubTopicPrefix(hubId: string): string {
   // e.g. "homeassistant/device/futurehome_123456_hub"
@@ -52,9 +53,15 @@ export function extractModeIds(response: FimpResponse | undefined): string[] {
   if (!Array.isArray(modes)) {
     return [];
   }
+  // Unknown modes go last, in the order the hub reports them.
+  const rank = (id: string) => {
+    const index = FALLBACK_MODE_IDS.indexOf(id);
+    return index === -1 ? FALLBACK_MODE_IDS.length : index;
+  };
   return modes
     .map((m: { id?: unknown }) => m?.id)
-    .filter((id): id is string => typeof id === 'string' && !!id);
+    .filter((id): id is string => typeof id === 'string' && !!id)
+    .sort((a, b) => rank(a) - rank(b));
 }
 
 /**
